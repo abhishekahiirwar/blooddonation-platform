@@ -19,12 +19,30 @@ const requestSchema = new mongoose.Schema({
   },
 
   acceptedDonors: [String],
+
   status: {
     type: String,
-    default: "pending" // pending | approved | in_progress | fulfilled
+    enum: [
+      "pending",
+      "approved",
+      "in_progress",
+      "completed",
+      "fulfilled"
+    ],
+    default: "pending"
   },
 
-  createdAt: { type: Date, default: Date.now }
+  acceptedAt: Date,
+  completedAt: Date,
+  fulfilledAt: Date,
+
+  createdAt: {
+    type: Date,
+    default: Date.now
+  }
 });
 
-module.exports = mongoose.model("BloodRequest", requestSchema);
+module.exports = mongoose.model(
+  "BloodRequest",
+  requestSchema
+);

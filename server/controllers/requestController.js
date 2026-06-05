@@ -1,8 +1,12 @@
 const BloodRequest = require("../models/BloodRequest");
 
-// ✅ CREATE REQUEST
+
+// ===============================
+// CREATE REQUEST
+// ===============================
 exports.createRequest = async (req, res) => {
   try {
+
     const {
       patientName,
       bloodGroup,
@@ -14,71 +18,195 @@ exports.createRequest = async (req, res) => {
       location
     } = req.body;
 
-    const request = await BloodRequest.create({
-      patientName,
-      bloodGroup,
-      hospital,
-      city,
-      attenderName,
-      attenderPhone,
-      urgency,
-      location,
-      acceptedDonors: [],
-      status: "pending"
-    });
+    const request =
+      await BloodRequest.create({
 
-    res.json(request);
+        patientName,
+        bloodGroup,
+        hospital,
+        city,
+
+        attenderName,
+        attenderPhone,
+
+        urgency,
+        location,
+
+        status: "pending"
+
+      });
+
+    res.status(201).json(request);
 
   } catch (err) {
-    res.status(500).json({ message: "Error creating request" });
+
+    console.error(err);
+
+    res.status(500).json({
+      message: "Error creating request"
+    });
+
   }
 };
 
-// ✅ ACCEPT REQUEST
+
+// ===============================
+// ACCEPT REQUEST
+// ===============================
 exports.acceptRequest = async (req, res) => {
+
   try {
-    const request = await BloodRequest.findById(req.params.id);
+
+    const request =
+      await BloodRequest.findById(
+        req.params.id
+      );
 
     if (!request) {
-      return res.status(404).json({ message: "Request not found" });
-    }
 
-    if (request.acceptedDonors.includes(req.body.donorPhone)) {
-      return res.status(400).json({
-        message: "Already accepted"
+      return res.status(404).json({
+        message: "Request not found"
       });
+
     }
 
-    request.acceptedDonors.push(req.body.donorPhone);
+    if (
+      request.status !== "approved"
+    ) {
 
-    request.status = "in_progress";
+      return res.status(400).json({
+        message:
+          "Only approved requests can be accepted"
+      });
+
+    }
+
+    request.status =
+      "in_progress";
+
+    request.acceptedAt =
+      new Date();
 
     await request.save();
 
-    res.json(request);
-
-  } catch {
-    res.status(500).json({
-      message: "Error accepting request"
+    res.json({
+      success: true,
+      message:
+        "Request accepted successfully",
+      request
     });
+
+  } catch (err) {
+
+    console.error(err);
+
+    res.status(500).json({
+      message:
+        "Error accepting request"
+    });
+
   }
+
 };
 
-// ✅ PUBLIC REQUESTS
-exports.getPublicRequests = async (req, res) => {
+
+// ===============================
+// DONATION COMPLETED
+// ===============================
+exports.completeDonation =
+  async (req, res) => {
+
   try {
 
-    const requests = await BloodRequest.find({
-      status: {
-        $in: ["approved", "in_progress"]
-      }
-    }).sort({ createdAt: -1 });
+    const request =
+      await BloodRequest.findById(
+        req.params.id
+      );
+
+    if (!request) {
+
+      return res.status(404).json({
+        message:
+          "Request not found"
+      });
+
+    }
+
+    if (
+      request.status !==
+      "in_progress"
+    ) {
+
+      return res.status(400).json({
+        message:
+          "Request must be in progress"
+      });
+
+    }
+
+    request.status =
+      "completed";
+
+    request.completedAt =
+      new Date();
+
+    await request.save();
+
+    res.json({
+      success: true,
+      message:
+        "Donation marked as completed",
+      request
+    });
+
+  } catch (err) {
+
+    console.error(err);
+
+    res.status(500).json({
+      message:
+        "Error completing donation"
+    });
+
+  }
+
+};
+
+
+// ===============================
+// PUBLIC REQUESTS
+// ===============================
+exports.getPublicRequests =
+  async (req, res) => {
+
+  try {
+
+    const requests =
+      await BloodRequest.find({
+
+        status: {
+          $in: [
+            "approved",
+            "in_progress",
+            "completed"
+          ]
+        }
+
+      }).sort({
+        createdAt: -1
+      });
 
     res.json(requests);
 
-  } catch {
+  } catch (err) {
+
+    console.error(err);
+
     res.status(500).json({
-      message: "Error fetching requests"
+      message:
+        "Error fetching requests"
     });
+
   }
+
 };

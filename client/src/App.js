@@ -8,11 +8,12 @@ import BloodRequest from "./pages/BloodRequest";
 import DonorDashboard from "./pages/DonorDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminLogin from "./pages/AdminLogin";
+import ProtectedRoute from "./components/ProtectedRoute";
+import { ToastContainer } from "react-toastify";
 
 function App() {
   return (
     <BrowserRouter>
-
       <Navbar />
 
       <div style={{ minHeight: "80vh" }}>
@@ -20,14 +21,29 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/donor-register" element={<DonorRegister />} />
           <Route path="/request" element={<BloodRequest />} />
-          <Route path="/donor" element={<DonorDashboard />} />
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/admin-login" element={<AdminLogin/>} />
+          <Route path="/donor-dashboard" element={<DonorDashboard />} />
+          <Route
+            path="/admin-dashboard"
+            element={
+              <ProtectedRoute>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/admin-login" element={<AdminLogin />} />
         </Routes>
+        <ToastContainer
+          position="top-right"
+          autoClose={3000}
+          hideProgressBar={false}
+          newestOnTop
+          closeOnClick
+          pauseOnHover
+          draggable
+        />
       </div>
 
       <Footer />
-
     </BrowserRouter>
   );
 }

@@ -3,16 +3,20 @@ const router = require("express").Router();
 const {
   createRequest,
   acceptRequest,
+  completeDonation,
   getPublicRequests
 } = require("../controllers/requestController");
 
-// ✅ Public donor requests
+// Public requests for donors
 router.get("/public", getPublicRequests);
 
-// ✅ Create request
+// Create request
 router.post("/create", createRequest);
 
-// ✅ Accept request
+// Donor accepts request
 router.post("/accept/:id", acceptRequest);
+
+// Donor marks donation completed
+router.post("/complete/:id", completeDonation);
 
 module.exports = router;

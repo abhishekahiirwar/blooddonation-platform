@@ -1,33 +1,36 @@
 import { useEffect, useState } from "react";
 import api from "../services/api";
+import Loader from "../components/Loader";
+import RequestCard from "../components/RequestCard";
+import { toast } from "react-toastify";
 
 export default function AdminDashboard() {
 
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] =
+    useState("");
 
-  // ✅ FETCH REQUESTS
+  // FETCH REQUESTS
   const fetchRequests = async () => {
 
     try {
 
       setLoading(true);
 
-      // 🔐 Get token
-      const token = localStorage.getItem("token");
+      const token =
+        localStorage.getItem("token");
 
-      // ❌ Not logged in
       if (!token) {
-        window.location.href = "/admin-login";
+
+        window.location.href =
+          "/admin-login";
+
         return;
       }
 
-      // ✅ Protected API
-      const res = await api.get("/admin/requests", {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
+      const res =
+        await api.get("/admin/requests");
 
       setRequests(res.data);
 
@@ -35,19 +38,10 @@ export default function AdminDashboard() {
 
       console.log(err);
 
-      // 🔐 Token invalid / expired
-      if (err.response?.status === 401) {
-
-        alert("Session expired. Login again.");
-
-        localStorage.removeItem("token");
-
-        window.location.href = "/admin-login";
-
-        return;
-      }
-
-      alert("Error loading requests");
+      toast.error(
+        err.response?.data?.message ||
+        "Failed to load requests"
+      );
 
     } finally {
 
@@ -56,226 +50,347 @@ export default function AdminDashboard() {
     }
   };
 
-  // ✅ INITIAL LOAD
   useEffect(() => {
     fetchRequests();
   }, []);
 
-  // ✅ UPDATE STATUS
- const updateStatus = async (id, status) => {
+  // UPDATE STATUS
+  const updateStatus = async (
+    id,
+    status
+  ) => {
 
-  try {
+    try {
 
-    // ✅ Get token
-    const token = localStorage.getItem("token");
+      setActionLoading(id + status);
 
-    // ✅ API call
-    await api.post(
-      `/admin/status/${id}`,
-      { status },
-      {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      }
-    );
+      await api.post(
+        `/admin/status/${id}`,
+        { status }
+      );
 
-    // ✅ Refresh data
-    fetchRequests();
+      toast.success(
+        `Status changed to ${status.replace(
+          "_",
+          " "
+        )}`
+      );
 
-  } catch (err) {
+      await fetchRequests();
 
-    console.log(err);
+    } catch (err) {
 
-    alert(
-      err.response?.data?.message ||
-      "Update failed"
-    );
-  }
-};
-  // 📊 Stats
+      console.log(err);
+
+      toast.error(
+        err.response?.data?.message ||
+        "Status update failed"
+      );
+
+    } finally {
+
+      setActionLoading("");
+
+    }
+  };
+
+  // STATISTICS
   const total = requests.length;
 
   const pending =
-    requests.filter(r => r.status === "pending").length;
-
-  const approved =
-    requests.filter(r => r.status === "approved").length;
+    requests.filter(
+      (r) => r.status === "pending"
+    ).length;
 
   const inProgress =
-    requests.filter(r => r.status === "in_progress").length;
+    requests.filter(
+      (r) => r.status === "in_progress"
+    ).length;
+
+  const completed =
+    requests.filter(
+      (r) => r.status === "completed"
+    ).length;
 
   const fulfilled =
-    requests.filter(r => r.status === "fulfilled").length;
+    requests.filter(
+      (r) => r.status === "fulfilled"
+    ).length;
+
+  if (loading) {
+
+    return (
+      <Loader text="Loading admin dashboard..." />
+    );
+
+  }
 
   return (
     <div className="container my-4">
 
-      <h2 className="text-danger mb-4">
-        Admin Dashboard
-      </h2>
+      {/* HEADER */}
+      <div className="mb-4">
+
+        <h2 className="fw-bold text-danger">
+          Admin Dashboard
+        </h2>
+
+        <p className="text-muted mb-0">
+          Manage and monitor blood requests
+        </p>
+
+      </div>
 
       {/* STATS */}
-      <div className="row mb-4">
+      <div className="row g-3 mb-4">
 
-        <div className="col-md-3 mb-3">
-          <div className="card shadow-sm p-3 text-center">
-            <h4>Total</h4>
-            <h2>{total}</h2>
+        {/* TOTAL */}
+        <div className="col-md-3">
+          <div className="card border-0 shadow-sm h-100">
+            <div className="card-body text-center">
+
+              <h6 className="text-muted">
+                Total Requests
+              </h6>
+
+              <h2 className="fw-bold text-dark">
+                {total}
+              </h2>
+
+            </div>
           </div>
         </div>
 
-        <div className="col-md-3 mb-3">
-          <div className="card shadow-sm p-3 text-center">
-            <h4>Pending</h4>
-            <h2 className="text-warning">{pending}</h2>
+        {/* PENDING */}
+        <div className="col-md-3">
+          <div className="card border-0 shadow-sm h-100">
+            <div className="card-body text-center">
+
+              <h6 className="text-muted">
+                Pending
+              </h6>
+
+              <h2 className="fw-bold text-warning">
+                {pending}
+              </h2>
+
+            </div>
           </div>
         </div>
 
-        <div className="col-md-3 mb-3">
-          <div className="card shadow-sm p-3 text-center">
-            <h4>In Progress</h4>
-            <h2 className="text-primary">{inProgress}</h2>
+        {/* IN PROGRESS */}
+        <div className="col-md-3">
+          <div className="card border-0 shadow-sm h-100">
+            <div className="card-body text-center">
+
+              <h6 className="text-muted">
+                In Progress
+              </h6>
+
+              <h2 className="fw-bold text-primary">
+                {inProgress}
+              </h2>
+
+            </div>
           </div>
         </div>
 
-        <div className="col-md-3 mb-3">
-          <div className="card shadow-sm p-3 text-center">
-            <h4>Fulfilled</h4>
-            <h2 className="text-success">{fulfilled}</h2>
+        {/* COMPLETED */}
+        <div className="col-md-3">
+          <div className="card border-0 shadow-sm h-100">
+            <div className="card-body text-center">
+
+              <h6 className="text-muted">
+                Completed
+              </h6>
+
+              <h2 className="fw-bold text-warning">
+                {completed}
+              </h2>
+
+            </div>
           </div>
         </div>
 
       </div>
 
-      {/* LOADING */}
-      {loading && (
-        <div className="alert alert-info">
-          Loading...
+      {/* SECOND ROW */}
+      <div className="row g-3 mb-4">
+
+        <div className="col-md-3">
+          <div className="card border-0 shadow-sm h-100">
+            <div className="card-body text-center">
+
+              <h6 className="text-muted">
+                Fulfilled
+              </h6>
+
+              <h2 className="fw-bold text-success">
+                {fulfilled}
+              </h2>
+
+            </div>
+          </div>
         </div>
-      )}
+
+      </div>
 
       {/* EMPTY */}
-      {!loading && requests.length === 0 && (
-        <div className="alert alert-warning">
-          No requests found
+      {requests.length === 0 ? (
+
+        <div className="alert alert-warning text-center">
+          No blood requests found
         </div>
-      )}
 
-      {/* REQUESTS */}
-      {!loading && requests.map((r) => (
+      ) : (
 
-        <div
-          key={r._id}
-          className={`card shadow-sm mb-3 ${
-            r.urgency === "emergency"
-              ? "border-danger"
-              : ""
-          }`}
-        >
+        <>
+          <div className="mb-3">
 
-          <div className="card-body">
-
-            {/* HEADER */}
-            <div className="d-flex justify-content-between">
-
-              <h5 className="text-danger">
-                {r.patientName} ({r.bloodGroup})
-              </h5>
-
-              <span className={`badge ${
-                r.urgency === "emergency"
-                  ? "bg-danger"
-                  : "bg-warning"
-              }`}>
-                {r.urgency}
-              </span>
-
-            </div>
-
-            {/* DETAILS */}
-            <p>🏥 {r.hospital}</p>
-
-            <p>📍 {r.city}</p>
-
-            <p>
-              📞 {r.attenderName} - {r.attenderPhone}
+            <p className="text-muted fw-semibold">
+              {requests.length}
+              {" "}
+              request(s) available
             </p>
-
-            {/* DONORS */}
-            {r.acceptedDonors?.length > 0 && (
-              <div className="mb-2">
-                <strong>Accepted Donors:</strong>
-
-                <ul>
-                  {r.acceptedDonors.map((d, i) => (
-                    <li key={i}>
-                      📞 {d}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* STATUS */}
-            <span className={`badge ${
-              r.status === "fulfilled"
-                ? "bg-success"
-                : r.status === "in_progress"
-                ? "bg-primary"
-                : r.status === "approved"
-                ? "bg-info"
-                : "bg-secondary"
-            }`}>
-              {r.status}
-            </span>
-
-            {/* ACTIONS */}
-            <div className="mt-3">
-
-              {/* APPROVE */}
-              {r.status === "pending" && (
-                <button
-                  className="btn btn-primary btn-sm me-2"
-                  onClick={() =>
-                    updateStatus(r._id, "approved")
-                  }
-                >
-                  ✅ Approve
-                </button>
-              )}
-
-              {/* FULFILLED */}
-              {r.status !== "fulfilled" && (
-                <button
-                  className="btn btn-success btn-sm me-2"
-                  onClick={() =>
-                    updateStatus(r._id, "fulfilled")
-                  }
-                >
-                  ✔ Mark Fulfilled
-                </button>
-              )}
-
-              {/* RESET */}
-              {r.status !== "pending" && (
-                <button
-                  className="btn btn-warning btn-sm"
-                  onClick={() =>
-                    updateStatus(r._id, "pending")
-                  }
-                >
-                  🔄 Reset
-                </button>
-              )}
-
-            </div>
 
           </div>
 
-        </div>
+          {requests.map((req) => (
 
-      ))}
+            <div key={req._id}>
+
+              <RequestCard
+                request={req}
+              />
+
+              <div className="d-flex flex-wrap gap-2 mb-4">
+
+                {/* APPROVE */}
+                {req.status ===
+                  "pending" && (
+
+                  <button
+                    className="btn btn-primary btn-sm"
+                    onClick={() =>
+                      updateStatus(
+                        req._id,
+                        "approved"
+                      )
+                    }
+                    disabled={
+                      actionLoading ===
+                      req._id + "approved"
+                    }
+                  >
+                    {
+                      actionLoading ===
+                      req._id + "approved"
+                        ? "Approving..."
+                        : "✅ Approve"
+                    }
+                  </button>
+
+                )}
+
+                {/* IN PROGRESS */}
+                {req.status ===
+                  "in_progress" && (
+
+                  <button
+                    className="btn btn-info btn-sm"
+                    disabled
+                  >
+                    Donation In Progress
+                  </button>
+
+                )}
+
+                {/* COMPLETED */}
+                {req.status ===
+                  "completed" && (
+
+                  <>
+                    <button
+                      className="btn btn-warning btn-sm"
+                      disabled
+                    >
+                      Awaiting Verification
+                    </button>
+
+                    <button
+                      className="btn btn-success btn-sm"
+                      onClick={() =>
+                        updateStatus(
+                          req._id,
+                          "fulfilled"
+                        )
+                      }
+                      disabled={
+                        actionLoading ===
+                        req._id +
+                          "fulfilled"
+                      }
+                    >
+                      {
+                        actionLoading ===
+                        req._id +
+                          "fulfilled"
+                          ? "Verifying..."
+                          : "✅ Verify & Close"
+                      }
+                    </button>
+                  </>
+
+                )}
+
+                {/* FULFILLED */}
+                {req.status ===
+                  "fulfilled" && (
+
+                  <button
+                    className="btn btn-success btn-sm"
+                    disabled
+                  >
+                    Request Closed
+                  </button>
+
+                )}
+
+                {/* RESET */}
+                {req.status !==
+                  "pending" && (
+
+                  <button
+                    className="btn btn-outline-warning btn-sm"
+                    onClick={() =>
+                      updateStatus(
+                        req._id,
+                        "pending"
+                      )
+                    }
+                    disabled={
+                      actionLoading ===
+                      req._id + "pending"
+                    }
+                  >
+                    {
+                      actionLoading ===
+                      req._id + "pending"
+                        ? "Resetting..."
+                        : "Reset to Pending"
+                    }
+                  </button>
+
+                )}
+
+              </div>
+
+            </div>
+
+          ))}
+        </>
+
+      )}
 
     </div>
   );
