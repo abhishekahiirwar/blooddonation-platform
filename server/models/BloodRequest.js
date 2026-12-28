@@ -1,35 +1,43 @@
 const mongoose = require("mongoose");
 
 const requestSchema = new mongoose.Schema({
-  patientName: String,
-  bloodGroup: String,
-  units: Number,
-  hospital: String,
-  city: String,
+  patientName: { type: String, required: true, trim: true },
+  bloodGroup: {
+    type: String,
+    required: true,
+    enum: ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"],
+  },
+  units: { type: Number, default: 1, min: 1 },
+  hospital: { type: String, required: true, trim: true },
+  city: { type: String, required: true, trim: true },
 
-  attenderName: String,
-  attenderPhone: String,
+  attenderName: { type: String, required: true, trim: true },
+  attenderPhone: { type: String, required: true, trim: true },
 
-  urgency: String,
+  urgency: {
+    type: String,
+    enum: ["emergency", "high", "medium", "normal"],
+    default: "high",
+  },
   document: String,
 
   location: {
     lat: Number,
-    lng: Number
+    lng: Number,
   },
 
-  acceptedDonors: [String],
+  acceptedDonors: [
+    {
+      name: String,
+      phone: String,
+      acceptedAt: { type: Date, default: Date.now },
+    },
+  ],
 
   status: {
     type: String,
-    enum: [
-      "pending",
-      "approved",
-      "in_progress",
-      "completed",
-      "fulfilled"
-    ],
-    default: "pending"
+    enum: ["pending", "approved", "in_progress", "completed", "fulfilled"],
+    default: "pending",
   },
 
   acceptedAt: Date,
@@ -38,11 +46,8 @@ const requestSchema = new mongoose.Schema({
 
   createdAt: {
     type: Date,
-    default: Date.now
-  }
+    default: Date.now,
+  },
 });
 
-module.exports = mongoose.model(
-  "BloodRequest",
-  requestSchema
-);
+module.exports = mongoose.model("BloodRequest", requestSchema);
