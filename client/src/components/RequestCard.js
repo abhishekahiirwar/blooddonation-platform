@@ -7,188 +7,191 @@ export default function RequestCard({
   onAccept,
   onComplete,
 }) {
-  // STATUS COLORS
   const getStatusBadge = () => {
     switch (request.status) {
       case "pending":
-        return "warning";
-
+        return "warning text-dark";
       case "approved":
         return "primary";
-
       case "in_progress":
-        return "info";
-
+        return "info text-dark";
       case "completed":
-        return "warning";
-
+        return "warning text-dark";
       case "fulfilled":
         return "success";
-
       default:
         return "secondary";
     }
   };
 
-  // URGENCY COLORS
   const getUrgencyBadge = () => {
     switch (request.urgency?.toLowerCase()) {
       case "emergency":
         return "danger";
-
       case "high":
-        return "warning";
-
+        return "warning text-dark";
       case "medium":
-        return "info";
-
-      case "normal":
-        return "secondary";
-
+        return "info text-dark";
       default:
         return "secondary";
     }
   };
 
+  const mapsLink =
+    request.location?.lat && request.location?.lng
+      ? `https://www.google.com/maps?q=${request.location.lat},${request.location.lng}`
+      : null;
+
+  const whatsappMessage = encodeURIComponent(
+    `🚨 *URGENT BLOOD NEEDED (${request.bloodGroup})*\n` +
+      `Patient: ${request.patientName}\n` +
+      `Units Required: ${request.units || 1}\n` +
+      `Hospital: ${request.hospital}, ${request.city}\n` +
+      `Contact: ${request.attenderName} (${request.attenderPhone})\n` +
+      (mapsLink ? `Map: ${mapsLink}\n` : "") +
+      `Please share or reach out if you can help!`
+  );
+
   return (
-    <div className="card border-0 shadow-sm mb-4 request-card">
+    <div
+      className={`card border-0 shadow-sm mb-4 request-card ${
+        request.urgency?.toLowerCase() === "emergency"
+          ? "border-start border-danger border-4"
+          : ""
+      }`}
+    >
       <div className="card-body p-4">
         {/* HEADER */}
-        <div className="d-flex justify-content-between align-items-start flex-wrap gap-2">
-          <div>
-            <h5 className="fw-bold text-danger mb-1">{request.patientName}</h5>
-
-            <p className="text-muted mb-1">🏥 {request.hospital}</p>
-
-            <p className="text-muted mb-0">📍 {request.city}</p>
+        <div className="d-flex justify-content-between align-items-start flex-wrap gap-3">
+          <div className="d-flex align-items-center gap-3">
+            {/* PROMINENT BLOOD GROUP BADGE */}
+            <div
+              className="rounded-3 bg-danger text-white fw-bold d-flex align-items-center justify-content-center shadow-sm"
+              style={{ width: "56px", height: "56px", fontSize: "1.25rem" }}
+            >
+              {request.bloodGroup}
+            </div>
+            <div>
+              <h5 className="fw-bold mb-1">{request.patientName}</h5>
+              <p className="text-muted mb-0 small">
+                🏥 {request.hospital} &bull; 📍 {request.city}
+              </p>
+            </div>
           </div>
 
           <div className="d-flex gap-2 flex-wrap">
-            {/* STATUS */}
-            <span
-              className={`badge bg-${getStatusBadge()} px-3 py-2`}
-              style={{
-                fontSize: "0.8rem",
-                borderRadius: "8px",
-              }}
-            >
+            <span className={`badge bg-${getStatusBadge()} px-3 py-2`}>
               {request.status?.replace("_", " ").toUpperCase()}
             </span>
-
-            {/* URGENCY */}
-            <span
-              className={`badge bg-${getUrgencyBadge()} px-3 py-2`}
-              style={{
-                fontSize: "0.8rem",
-                borderRadius: "8px",
-              }}
-            >
+            <span className={`badge bg-${getUrgencyBadge()} px-3 py-2`}>
               {request.urgency?.toUpperCase()}
             </span>
           </div>
         </div>
 
-        <hr />
+        <hr className="my-3" />
 
         {/* DETAILS */}
-        <div className="row g-3">
-          <div className="col-md-6">
-            <p className="mb-2">
-              <strong>Blood Group:</strong>{" "}
-              <span className="text-danger fw-bold">{request.bloodGroup}</span>
+        <div className="row g-3 align-items-center">
+          <div className="col-md-6 small">
+            <p className="mb-1">
+              <strong>Units Needed:</strong> {request.units || 1}
             </p>
-
-            <p className="mb-2">
+            <p className="mb-1">
               <strong>Attender:</strong> {request.attenderName}
             </p>
-
-            <p className="mb-2">
+            <p className="mb-0">
               <strong>Contact:</strong> {request.attenderPhone}
             </p>
           </div>
 
-          <div className="col-md-6">
-            <p className="mb-2">
-              <strong>Location:</strong>
-            </p>
-
-            {request.location?.lat && request.location?.lng ? (
+          <div className="col-md-6 d-flex gap-2 flex-wrap justify-content-md-end">
+            {request.attenderPhone && (
               <a
-                href={`https://www.google.com/maps?q=${request.location.lat},${request.location.lng}`}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={`tel:${request.attenderPhone}`}
                 className="btn btn-outline-danger btn-sm"
               >
-                📍 Open Map
+                📞 Call
               </a>
-            ) : (
-              <span className="text-muted">Location not available</span>
+            )}
+            <a
+              href={`https://wa.me/?text=${whatsappMessage}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-outline-success btn-sm"
+            >
+              💬 Share on WhatsApp
+            </a>
+            {mapsLink && (
+              <a
+                href={mapsLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-outline-secondary btn-sm"
+              >
+                📍 Map
+              </a>
             )}
           </div>
         </div>
 
-        {/* ACTIONS */}
-        <div className="d-flex gap-2 flex-wrap mt-4">
-          {/* APPROVE */}
-          {onApprove && request.status === "pending" && (
-            <button
-              className="btn btn-success"
-              onClick={() => onApprove(request._id)}
-            >
-              ✅ Approve
-            </button>
-          )}
+        {/* WORKFLOW ACTIONS */}
+        {(onApprove || onAccept || onComplete || onFulfill || request.status === "completed") && (
+          <div className="d-flex gap-2 flex-wrap mt-3 pt-3 border-top">
+            {onApprove && request.status === "pending" && (
+              <button
+                className="btn btn-success btn-sm"
+                onClick={() => onApprove(request._id)}
+              >
+                ✅ Approve Request
+              </button>
+            )}
 
-          {/* ACCEPT */}
-          {onAccept && request.status === "approved" && (
-            <button
-              className="btn btn-primary"
-              onClick={() => onAccept(request._id)}
-            >
-              Accept Request
-            </button>
-          )}
+            {onAccept && request.status === "approved" && (
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => onAccept(request._id)}
+              >
+                I Can Donate
+              </button>
+            )}
 
-          {/* COMPLETE DONATION */}
-          {onComplete && request.status === "in_progress" && (
-            <button
-              className="btn btn-warning"
-              onClick={() => onComplete(request._id)}
-            >
-              Donation Completed
-            </button>
-          )}
+            {onComplete && request.status === "in_progress" && (
+              <button
+                className="btn btn-warning btn-sm"
+                onClick={() => onComplete(request._id)}
+              >
+                Mark Donation Completed
+              </button>
+            )}
 
-          {/* WAITING FOR ADMIN */}
-          {request.status === "completed" && (
-            <button className="btn btn-secondary" disabled>
-              Waiting For Admin Verification
-            </button>
-          )}
+            {request.status === "completed" && (
+              <button className="btn btn-secondary btn-sm" disabled>
+                Waiting For Admin Verification
+              </button>
+            )}
 
-          {/* FULFILL */}
-          {onFulfill && request.status !== "fulfilled" && (
-            <button
-              className="btn btn-dark"
-              onClick={() => onFulfill(request._id)}
-            >
-              Mark Fulfilled
-            </button>
-          )}
-        </div>
+            {onFulfill && request.status !== "fulfilled" && (
+              <button
+                className="btn btn-dark btn-sm"
+                onClick={() => onFulfill(request._id)}
+              >
+                Mark Fulfilled
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* HOVER EFFECT */}
       <style>
         {`
           .request-card {
-            transition: all 0.3s ease;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
             border-radius: 14px;
           }
-
           .request-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
           }
         `}
       </style>
