@@ -10,6 +10,7 @@ const auth = require("../middleware/auth");
 
 // 🔐 Login
 router.post("/login", loginAdmin);
+router.post("/demo-login", demoLogin);
 
 
 // 🔒 Protected routes
