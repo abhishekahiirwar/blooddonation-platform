@@ -11,6 +11,7 @@ export default function AdminLogin() {
     password: "",
   });
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const handleChange = (e) => {
@@ -31,6 +32,7 @@ export default function AdminLogin() {
     try {
       setLoading(true);
       localStorage.removeItem("token");
+      localStorage.removeItem("isDemo");
 
       const res = await api.post("/admin/login", form);
       localStorage.setItem("token", res.data.token);
@@ -44,6 +46,27 @@ export default function AdminLogin() {
       setLoading(false);
     }
   };
+
+  const handleDemoLogin = async () => {
+    try {
+      setDemoLoading(true);
+      localStorage.removeItem("token");
+
+      const res = await api.post("/admin/demo-login");
+      localStorage.setItem("token", res.data.token);
+      localStorage.setItem("isDemo", "true");
+
+      toast.success("Logged into Demo Admin Mode");
+      navigate("/admin-dashboard");
+    } catch (err) {
+      console.error(err);
+      toast.error(err.response?.data?.message || "Demo login failed");
+    } finally {
+      setDemoLoading(false);
+    }
+  };
+
+  const isBusy = loading || demoLoading;
 
   return (
     <div
@@ -86,6 +109,7 @@ export default function AdminLogin() {
                 value={form.username}
                 onChange={handleChange}
                 autoComplete="username"
+                disabled={isBusy}
               />
             </div>
 
@@ -100,11 +124,13 @@ export default function AdminLogin() {
                   value={form.password}
                   onChange={handleChange}
                   autoComplete="current-password"
+                  disabled={isBusy}
                 />
                 <button
                   type="button"
                   className="btn btn-outline-secondary"
                   onClick={() => setShowPassword(!showPassword)}
+                  disabled={isBusy}
                 >
                   {showPassword ? "Hide" : "Show"}
                 </button>
@@ -114,9 +140,24 @@ export default function AdminLogin() {
             <button
               type="submit"
               className="btn btn-danger w-100 py-2 fw-semibold"
-              disabled={loading}
+              disabled={isBusy}
             >
               {loading ? "Logging in..." : "Login to Dashboard"}
+            </button>
+
+            <div className="text-center my-3 text-muted small">
+              — OR —
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-outline-danger w-100 py-2 fw-semibold"
+              onClick={handleDemoLogin}
+              disabled={isBusy}
+            >
+              {demoLoading
+                ? "Entering Demo Mode..."
+                : "Try 1-Click Demo Admin"}
             </button>
           </form>
         </div>
