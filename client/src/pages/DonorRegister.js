@@ -3,7 +3,6 @@ import api from "../services/api";
 import { toast } from "react-toastify";
 
 export default function DonorRegister() {
-  // FORM STATE
   const [form, setForm] = useState({
     name: "",
     bloodGroup: "",
@@ -12,10 +11,10 @@ export default function DonorRegister() {
     lastDonationDate: "",
   });
 
-  // UI STATE
   const [loading, setLoading] = useState(false);
 
-  // HANDLE INPUT CHANGE
+  const today = new Date().toISOString().split("T")[0];
+
   const handleChange = (e) => {
     setForm({
       ...form,
@@ -23,7 +22,6 @@ export default function DonorRegister() {
     });
   };
 
-  // VALIDATION
   const validate = () => {
     if (
       !form.name.trim() ||
@@ -31,24 +29,21 @@ export default function DonorRegister() {
       !form.city.trim() ||
       !form.phone.trim()
     ) {
-      return "All fields are required";
+      return "All required fields must be filled";
     }
 
     const phoneRegex = /^[0-9]{10}$/;
-
     if (!phoneRegex.test(form.phone)) {
-      return "Enter valid 10-digit phone number";
+      return "Enter a valid 10-digit phone number";
     }
 
     return null;
   };
 
-  // SUBMIT FORM
   const submit = async (e) => {
     e.preventDefault();
 
     const error = validate();
-
     if (error) {
       toast.error(error);
       return;
@@ -57,15 +52,21 @@ export default function DonorRegister() {
     try {
       setLoading(true);
 
-      // API CALL
-      await api.post("/donors/register", form);
+      const res = await api.post("/donors/register", {
+        ...form,
+        lastDonationDate: form.lastDonationDate || null,
+      });
 
-      // SUCCESS MESSAGE
-      toast.success(
-        "Registered successfully. Thank you for becoming a donor ❤️"
-      );
+      if (res.data?.eligibleNow === false) {
+        toast.info(
+          "Registered! Since you donated recently, you'll be shown as eligible after the 90-day cooldown."
+        );
+      } else {
+        toast.success(
+          "Registered successfully. Thank you for becoming a donor ❤️"
+        );
+      }
 
-      // RESET FORM
       setForm({
         name: "",
         bloodGroup: "",
@@ -73,15 +74,9 @@ export default function DonorRegister() {
         phone: "",
         lastDonationDate: "",
       });
-
     } catch (err) {
-      console.log(err);
-
-      toast.error(
-        err.response?.data?.message ||
-        "Something went wrong"
-      );
-
+      console.error(err);
+      toast.error(err.response?.data?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -89,35 +84,23 @@ export default function DonorRegister() {
 
   return (
     <div className="container my-5">
-      <div
-        className="mx-auto"
-        style={{
-          maxWidth: "700px",
-        }}
-      >
+      <div className="mx-auto" style={{ maxWidth: "700px" }}>
         {/* HEADER */}
         <div className="text-center mb-4">
-          <h2 className="fw-bold text-success">
-            Become a Blood Donor
-          </h2>
-
+          <h2 className="fw-bold text-success">Become a Blood Donor</h2>
           <p className="text-muted">
-            Register yourself and help save lives
+            Register once and help save lives in your city
           </p>
         </div>
 
         {/* CARD */}
-        <div className="card border-0 shadow-lg">
+        <div className="card border-0 shadow-lg rounded-4">
           <div className="card-body p-4 p-md-5">
-            {/* FORM */}
             <form onSubmit={submit}>
               <div className="row g-3">
                 {/* FULL NAME */}
                 <div className="col-md-6">
-                  <label className="form-label fw-semibold">
-                    Full Name
-                  </label>
-
+                  <label className="form-label fw-semibold">Full Name</label>
                   <input
                     type="text"
                     name="name"
@@ -130,29 +113,20 @@ export default function DonorRegister() {
 
                 {/* BLOOD GROUP */}
                 <div className="col-md-6">
-                  <label className="form-label fw-semibold">
-                    Blood Group
-                  </label>
-
+                  <label className="form-label fw-semibold">Blood Group</label>
                   <select
                     name="bloodGroup"
                     value={form.bloodGroup}
                     onChange={handleChange}
                     className="form-select"
                   >
-                    <option value="">
-                      Select Blood Group
-                    </option>
-
+                    <option value="">Select Blood Group</option>
                     <option value="A+">A+</option>
                     <option value="A-">A-</option>
-
                     <option value="B+">B+</option>
                     <option value="B-">B-</option>
-
                     <option value="O+">O+</option>
                     <option value="O-">O-</option>
-
                     <option value="AB+">AB+</option>
                     <option value="AB-">AB-</option>
                   </select>
@@ -160,10 +134,7 @@ export default function DonorRegister() {
 
                 {/* CITY */}
                 <div className="col-md-6">
-                  <label className="form-label fw-semibold">
-                    City
-                  </label>
-
+                  <label className="form-label fw-semibold">City</label>
                   <input
                     type="text"
                     name="city"
@@ -176,10 +147,7 @@ export default function DonorRegister() {
 
                 {/* PHONE */}
                 <div className="col-md-6">
-                  <label className="form-label fw-semibold">
-                    Phone Number
-                  </label>
-
+                  <label className="form-label fw-semibold">Phone Number</label>
                   <input
                     type="tel"
                     name="phone"
@@ -194,28 +162,31 @@ export default function DonorRegister() {
                 {/* LAST DONATION DATE */}
                 <div className="col-12">
                   <label className="form-label fw-semibold">
-                    Last Donation Date
+                    Last Donation Date{" "}
+                    <span className="text-muted fw-normal small">(Optional)</span>
                   </label>
-
                   <input
                     type="date"
                     name="lastDonationDate"
                     value={form.lastDonationDate}
                     onChange={handleChange}
+                    max={today}
                     className="form-control"
                   />
+                  <div className="form-text">
+                    Leave blank if you haven't donated before. Donors are
+                    eligible again 90 days after their last whole blood
+                    donation.
+                  </div>
                 </div>
               </div>
 
-              {/* SUBMIT BUTTON */}
               <button
                 type="submit"
                 className="btn btn-success w-100 mt-4 py-2 fw-semibold"
                 disabled={loading}
               >
-                {loading
-                  ? "Registering..."
-                  : "Register as Donor"}
+                {loading ? "Registering..." : "Register as Donor"}
               </button>
             </form>
           </div>
