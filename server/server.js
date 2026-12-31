@@ -11,6 +11,7 @@ connectDB();
 // CORS (supports local dev + deployed Vercel frontend)
 const allowedOrigins = [
   "http://localhost:3000",
+  "https://blooddonation-platform.vercel.app",
   process.env.FRONTEND_URL,
 ].filter(Boolean);
 
