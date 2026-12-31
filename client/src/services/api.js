@@ -1,11 +1,15 @@
 import axios from "axios";
 import { toast } from "react-toastify";
 
+const rawBaseUrl =
+  process.env.REACT_APP_API_URL || "http://localhost:5000/api";
+const normalizedBaseUrl = rawBaseUrl.replace(/\/+$/, "");
+
 const API = axios.create({
-  baseURL: "http://localhost:5000/api",
+  baseURL: normalizedBaseUrl,
 });
 
-// Automatically attach token
+// Automatically attach JWT token
 API.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
@@ -16,7 +20,7 @@ API.interceptors.request.use(
 
     return config;
   },
-  (error) => Promise.reject(error),
+  (error) => Promise.reject(error)
 );
 
 // Handle token expiration globally
@@ -25,14 +29,17 @@ API.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem("token");
+      localStorage.removeItem("isDemo");
 
       toast.error("Session expired. Please login again.");
 
-      window.location.href = "/admin-login";
+      if (window.location.pathname !== "/admin-login") {
+        window.location.href = "/admin-login";
+      }
     }
 
     return Promise.reject(error);
-  },
+  }
 );
 
 export default API;
