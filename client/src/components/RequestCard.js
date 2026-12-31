@@ -37,6 +37,36 @@ export default function RequestCard({
     }
   };
 
+  const formatDateTime = (dateValue) => {
+    if (!dateValue) return "Date unavailable";
+    const date = new Date(dateValue);
+    if (Number.isNaN(date.getTime())) return "Date unavailable";
+    return date.toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
+  const getTimeAgo = (dateValue) => {
+    if (!dateValue) return "";
+    const diffMs = Date.now() - new Date(dateValue).getTime();
+    if (Number.isNaN(diffMs) || diffMs < 0) return "";
+    const mins = Math.floor(diffMs / 60000);
+    if (mins < 1) return "Just now";
+    if (mins < 60) return `${mins}m ago`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    return `${days}d ago`;
+  };
+
+  const requestedAt = formatDateTime(request.createdAt);
+  const timeAgo = getTimeAgo(request.createdAt);
+
   const mapsLink =
     request.location?.lat && request.location?.lng
       ? `https://www.google.com/maps?q=${request.location.lat},${request.location.lng}`
@@ -47,6 +77,7 @@ export default function RequestCard({
       `Patient: ${request.patientName}\n` +
       `Units Required: ${request.units || 1}\n` +
       `Hospital: ${request.hospital}, ${request.city}\n` +
+      `Requested: ${requestedAt}\n` +
       `Contact: ${request.attenderName} (${request.attenderPhone})\n` +
       (mapsLink ? `Map: ${mapsLink}\n` : "") +
       `Please share or reach out if you can help!`
@@ -75,6 +106,14 @@ export default function RequestCard({
               <h5 className="fw-bold mb-1">{request.patientName}</h5>
               <p className="text-muted mb-0 small">
                 🏥 {request.hospital} &bull; 📍 {request.city}
+              </p>
+              <p className="text-muted mb-0 small mt-1">
+                🕒 {requestedAt}
+                {timeAgo && (
+                  <span className="badge bg-light text-dark border ms-2">
+                    {timeAgo}
+                  </span>
+                )}
               </p>
             </div>
           </div>
@@ -136,7 +175,11 @@ export default function RequestCard({
         </div>
 
         {/* WORKFLOW ACTIONS */}
-        {(onApprove || onAccept || onComplete || onFulfill || request.status === "completed") && (
+        {(onApprove ||
+          onAccept ||
+          onComplete ||
+          onFulfill ||
+          request.status === "completed") && (
           <div className="d-flex gap-2 flex-wrap mt-3 pt-3 border-top">
             {onApprove && request.status === "pending" && (
               <button
@@ -184,17 +227,4 @@ export default function RequestCard({
       </div>
 
       <style>
-        {`
-          .request-card {
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-            border-radius: 14px;
-          }
-          .request-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-          }
-        `}
-      </style>
-    </div>
-  );
-}
+        {
