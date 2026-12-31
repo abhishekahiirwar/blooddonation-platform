@@ -3,17 +3,17 @@ const router = require("express").Router();
 const {
   getAllRequests,
   updateStatus,
-  loginAdmin
+  loginAdmin,
+  demoLogin,
 } = require("../controllers/adminController");
 
 const auth = require("../middleware/auth");
 
-// 🔐 Login
+// Auth routes
 router.post("/login", loginAdmin);
 router.post("/demo-login", demoLogin);
 
-
-// 🔒 Protected routes
+// Protected routes
 router.get("/requests", auth, getAllRequests);
 router.post("/status/:id", auth, updateStatus);
 
