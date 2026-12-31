@@ -1,36 +1,33 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 
 export default function Navbar() {
   const navigate = useNavigate();
+  const location = useLocation();
 
-  // Check token
   const token = localStorage.getItem("token");
+  const isDemo = localStorage.getItem("isDemo") === "true";
 
-  // Logout function
   const handleLogout = () => {
     localStorage.removeItem("token");
-
+    localStorage.removeItem("isDemo");
     navigate("/admin-login");
   };
+
+  const isActive = (path) =>
+    location.pathname === path ? "active text-white" : "text-white-50";
 
   return (
     <nav
       className="navbar navbar-expand-lg navbar-dark bg-danger shadow-sm sticky-top"
-      style={{
-        padding: "8px 0",
-        zIndex: 1000,
-      }}
+      style={{ padding: "8px 0", zIndex: 1000 }}
     >
       <div className="container">
         {/* LOGO + BRAND */}
         <Link
           className="navbar-brand d-flex align-items-center"
           to="/"
-          style={{
-            gap: "10px",
-          }}
+          style={{ gap: "10px" }}
         >
-          {/* LOGO BOX */}
           <div
             style={{
               width: "40px",
@@ -57,24 +54,15 @@ export default function Navbar() {
             />
           </div>
 
-          {/* BRAND NAME */}
           <div className="d-flex flex-column">
             <span
               className="fw-bold text-white"
-              style={{
-                fontSize: "1.1rem",
-                lineHeight: "1",
-              }}
+              style={{ fontSize: "1.1rem", lineHeight: "1" }}
             >
               BloodDonation
             </span>
-
             <small
-              style={{
-                fontSize: "11px",
-                color: "#ffeaea",
-                marginTop: "2px",
-              }}
+              style={{ fontSize: "11px", color: "#ffeaea", marginTop: "2px" }}
             >
               Save Lives ❤️
             </small>
@@ -96,27 +84,36 @@ export default function Navbar() {
 
         {/* NAV ITEMS */}
         <div className="collapse navbar-collapse" id="navMenu">
-          <ul className="navbar-nav ms-auto align-items-lg-center">
+          <ul className="navbar-nav ms-auto align-items-lg-center gap-lg-1">
             <li className="nav-item">
-              <Link className="nav-link fw-semibold" to="/">
+              <Link className={`nav-link fw-semibold ${isActive("/")}`} to="/">
                 Home
               </Link>
             </li>
 
             <li className="nav-item">
-              <Link className="nav-link fw-semibold" to="/request">
+              <Link
+                className={`nav-link fw-semibold ${isActive("/request")}`}
+                to="/request"
+              >
                 Request Blood
               </Link>
             </li>
 
             <li className="nav-item">
-              <Link className="nav-link fw-semibold" to="/donor-register">
+              <Link
+                className={`nav-link fw-semibold ${isActive("/donor-register")}`}
+                to="/donor-register"
+              >
                 Donate
               </Link>
             </li>
 
             <li className="nav-item">
-              <Link className="nav-link fw-semibold" to="/donor-dashboard">
+              <Link
+                className={`nav-link fw-semibold ${isActive("/donor-dashboard")}`}
+                to="/donor-dashboard"
+              >
                 Find Requests
               </Link>
             </li>
@@ -127,9 +124,7 @@ export default function Navbar() {
                 <Link
                   className="btn btn-light text-danger fw-bold ms-lg-3 mt-2 mt-lg-0 px-3"
                   to="/admin-login"
-                  style={{
-                    borderRadius: "8px",
-                  }}
+                  style={{ borderRadius: "8px" }}
                 >
                   Admin Login
                 </Link>
@@ -139,13 +134,19 @@ export default function Navbar() {
             {/* IF LOGGED IN */}
             {token && (
               <>
+                {isDemo && (
+                  <li className="nav-item ms-lg-2 mt-2 mt-lg-0">
+                    <span className="badge bg-warning text-dark px-2 py-1">
+                      DEMO MODE
+                    </span>
+                  </li>
+                )}
+
                 <li className="nav-item">
                   <Link
-                    className="btn btn-warning fw-bold ms-lg-3 mt-2 mt-lg-0 px-3"
+                    className="btn btn-warning fw-bold ms-lg-2 mt-2 mt-lg-0 px-3"
                     to="/admin-dashboard"
-                    style={{
-                      borderRadius: "8px",
-                    }}
+                    style={{ borderRadius: "8px" }}
                   >
                     Dashboard
                   </Link>
@@ -155,11 +156,9 @@ export default function Navbar() {
                   <button
                     className="btn btn-dark ms-lg-2 mt-2 mt-lg-0 px-3 fw-semibold"
                     onClick={handleLogout}
-                    style={{
-                      borderRadius: "8px",
-                    }}
+                    style={{ borderRadius: "8px" }}
                   >
-                    Logout
+                    {isDemo ? "Exit Demo" : "Logout"}
                   </button>
                 </li>
               </>
