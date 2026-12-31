@@ -8,8 +8,25 @@ const app = express();
 // DB
 connectDB();
 
-// Middleware
-app.use(cors());
+// CORS (supports local dev + deployed Vercel frontend)
+const allowedOrigins = [
+  "http://localhost:3000",
+  process.env.FRONTEND_URL,
+].filter(Boolean);
+
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      // Allow requests with no origin (like Postman/curl/mobile apps)
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error("Not allowed by CORS"));
+    },
+    credentials: true,
+  })
+);
+
 app.use(express.json());
 
 // Routes
@@ -17,15 +34,22 @@ app.use("/api/donors", require("./routes/donorRoutes"));
 app.use("/api/requests", require("./routes/requestRoutes"));
 app.use("/api/admin", require("./routes/adminRoutes"));
 
-// Test route
+// Health check route
 app.get("/", (req, res) => {
-  res.send("API is running...");
+  res.json({ status: "ok", message: "Blood Donation API is running" });
+});
+
+// 404 handler for unknown routes
+app.use((req, res) => {
+  res.status(404).json({ message: "Route not found" });
 });
 
 // Error handler
 app.use((err, req, res, next) => {
   console.error(err.message);
-  res.status(500).json({ message: "Server Error" });
+  res.status(err.message === "Not allowed by CORS" ? 403 : 500).json({
+    message: err.message === "Not allowed by CORS" ? "CORS Error" : "Server Error",
+  });
 });
 
 // Start server
